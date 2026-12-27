@@ -100,7 +100,7 @@ def setup():
 
 
 def strong_phases(masses, transformer, size):
-    """c_b, s_b and r_b = F+b/F-b on a mirror-symmetrised uniform sample."""
+    """c_b, s_b and r_b = F-b/F+b on a mirror-symmetrised uniform sample."""
     half = DalitzPlotGenerator(masses).generate(size // 2, NumpyUniformRNG(seed=2))
     sample = {
         "m2_kspim": np.concatenate([half["m2_kspim"], half["m2_kspip"]]),
@@ -112,7 +112,7 @@ def strong_phases(masses, transformer, size):
     s = strong_phase_parameters(
         np.asarray(amplitudes["A_f"]), np.asarray(amplitudes[R"\bar{A}_f"]), bins
     )
-    return sample, amplitudes, bins, s["c"] - 1j * s["s"], s["F_plus"] / s["F_minus"]
+    return sample, amplitudes, bins, s["c"] - 1j * s["s"], s["F_minus"] / s["F_plus"]
 
 
 @pytest.mark.filterwarnings("ignore:invalid value encountered in sqrt:RuntimeWarning")
@@ -135,7 +135,7 @@ def test_binflip_expansion(setup, initial_d0):  # ruff: ignore[too-many-locals]
     for t in (0.5, 2.0, 4.0):
         w = rate({**amplitudes, "t": np.full(len(bins), t)})
         exact = np.array([
-            w[bins == b].sum() / w[bins == -b].sum() for b in range(1, 9)
+            w[bins == -b].sum() / w[bins == b].sum() for b in range(1, 9)
         ])
         zz = z_cp + (dz if initial_d0 else -dz)
         approx = binflip_ratio(

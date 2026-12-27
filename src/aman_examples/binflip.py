@@ -3,9 +3,16 @@ r"""Bin-flip method: Dalitz-plot binning, ratios :math:`R_b(t)` and strong phase
 The binning is the BaBar 2008 "equal :math:`\Delta\delta_D`" scheme with 8 bins on each
 side of the :math:`m^2(K^0_S\pi^-) = m^2(K^0_S\pi^+)` diagonal
 (:file:`data/BinningLUT_K0Spipi_BABAR2008_EqualDeltadeltaD.root`). Bin :math:`+b` is the
-part of bin :math:`b` with :math:`m^2(K^0_S\pi^-) > m^2(K^0_S\pi^+)` and :math:`-b` its
+part of bin :math:`b` with :math:`m^2(K^0_S\pi^+) > m^2(K^0_S\pi^-)` and :math:`-b` its
 mirror image; the Cabibbo-favoured :math:`K^*(892)^-` band, at low
-:math:`m^2(K^0_S\pi^-)`, is in the :math:`-b` bins.
+:math:`m^2(K^0_S\pi^-)`, is in the :math:`+b` bins.
+
+This is the convention of the LHCb bin-flip analysis and of the CLEO and BESIII strong-phase
+measurements: :math:`c_b, s_b` (:func:`strong_phase_parameters`),
+:math:`r_b = F_{-b}/F_{+b} < 1` and :math:`R_b = N(-b)/N(+b)` are defined in the same way, so
+measured :math:`c_b, s_b` can be used as they are. (aman-examples, and this package before this
+change, had :math:`+b` with :math:`m^2(K^0_S\pi^-) > m^2(K^0_S\pi^+)`, which flips the sign of
+:math:`s_b`.)
 """
 
 from __future__ import annotations
@@ -35,15 +42,15 @@ def load_binning() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 def binflip_bin(m2_kspim: np.ndarray, m2_kspip: np.ndarray) -> np.ndarray:
     r"""Signed bin number (:math:`\pm 1, \ldots, \pm 8`; 0 outside the binning).
 
-    The sign is positive where the grid index in :math:`m^2(K^0_S\pi^-)` is larger than
-    that in :math:`m^2(K^0_S\pi^+)`, as in tfa_examples (``tfaex.io``).
+    The sign is positive where :math:`m^2(K^0_S\pi^+) > m^2(K^0_S\pi^-)`, as in the LHCb
+    bin-flip analysis and BESIII. For a :math:`\bar{D}^0`, pass the two coordinates swapped.
     """
     values, x_edges, y_edges = load_binning()
     ix = np.digitize(m2_kspim, x_edges) - 1
     iy = np.digitize(m2_kspip, y_edges) - 1
     inside = (ix >= 0) & (ix < len(x_edges) - 1) & (iy >= 0) & (iy < len(y_edges) - 1)
     ix, iy = np.where(inside, ix, 0), np.where(inside, iy, 0)
-    sign = np.where(ix > iy, 1, -1)
+    sign = np.where(np.asarray(m2_kspip) > np.asarray(m2_kspim), 1, -1)
     return np.where(inside, values[ix, iy] * sign, 0)
 
 
@@ -53,8 +60,8 @@ def bin_flip_ratios(
     r"""Bin-flip ratios :math:`R_b(t)` in decay-time bins.
 
     The events are split into ``n_time_bins`` decay-time bins with equal numbers of
-    events, and :math:`R_b = N(+b) / N(-b)` is computed in each, with the uncertainty
-    :math:`\sqrt{N_+/N_-^2 + N_+^2/N_-^3}`.
+    events, and :math:`R_b = N(-b) / N(+b)` is computed in each, with the uncertainty
+    :math:`\sqrt{N_-/N_+^2 + N_-^2/N_+^3}`.
 
     Returns:
         The mean decay time of each time bin (shape ``(n_time_bins,)``), and the ratios
@@ -71,9 +78,9 @@ def bin_flip_ratios(
         [np.sum(s == -b) for s in bin_split] for b in range(1, N_BINS + 1)
     ])
     with np.errstate(divide="ignore", invalid="ignore"):
-        ratio = np.where(n_minus > 0, n_plus / n_minus, 0.0)
+        ratio = np.where(n_plus > 0, n_minus / n_plus, 0.0)
         error = np.where(
-            n_minus > 0, np.sqrt(n_plus / n_minus**2 + n_plus**2 / n_minus**3), 0.0
+            n_plus > 0, np.sqrt(n_minus / n_plus**2 + n_minus**2 / n_plus**3), 0.0
         )
     return centers, ratio, error
 
@@ -92,7 +99,8 @@ def strong_phase_parameters(
             {\sqrt{\int_b |A_f|^2 \int_b |\bar{A}_f|^2}}, \qquad
         F_{\pm b} = \frac{\int_{\pm b} |A_f|^2}{\int |A_f|^2},
 
-    with the integrals over bin :math:`+b`; then :math:`c_b` is the amplitude-weighted
+    with the integrals over bin :math:`+b` (the BESIII convention: :math:`c_b, s_b` of
+    the model can be compared with the measured ones directly); then :math:`c_b` is the amplitude-weighted
     average of :math:`\cos(\delta_D - \bar{\delta}_D)` and :math:`s_b` that of its sine,
     with :math:`\delta_D = \arg A_f`, :math:`\bar\delta_D = \arg\bar{A}_f`.
 
@@ -129,30 +137,32 @@ def binflip_ratio(  # ruff: ignore[too-many-positional-arguments]
     .. math::
 
         R_b = \frac{r_b\left(1 + \frac{\langle t^2\rangle}{4}\mathrm{Re}\,w^2\right)
-              + \sqrt{r_b}\langle t\rangle \mathrm{Re}(X_b z)
+              + \sqrt{r_b}\langle t\rangle \mathrm{Re}(X_b^* z)
               + \frac{\langle t^2\rangle}{4}|z|^2}
              {1 + \frac{\langle t^2\rangle}{4}\mathrm{Re}\,w^2
-              + \sqrt{r_b}\langle t\rangle \mathrm{Re}(X_b^* z)
+              + \sqrt{r_b}\langle t\rangle \mathrm{Re}(X_b z)
               + r_b\frac{\langle t^2\rangle}{4}|z|^2},
 
-    with :math:`t` in units of :math:`\tau`, :math:`r_b = F_{+b}/F_{-b}` and :math:`X_b
+    with :math:`t` in units of :math:`\tau`, :math:`r_b = F_{-b}/F_{+b}` and :math:`X_b
     = c_b - i s_b` (:func:`strong_phase_parameters`). For an initial :math:`\bar{D}^0`,
     with the Dalitz-plot coordinates swapped before binning, the same expression holds
     with :math:`z = z_{CP} - \Delta z`.
 
     It follows from :math:`A(t) \propto \cosh\frac{(y+ix)t}{2} A_f + \frac{z\,t}{2}
-    \bar{A}_f + O(t^2)` integrated over bin :math:`+b` (numerator) and :math:`-b`
-    (denominator).
+    \bar{A}_f + O(t^2)` integrated over bin :math:`-b` (numerator) and :math:`+b`
+    (denominator); it is the ratio fitted in the LHCb bin-flip analysis.
     """
     t_mean, t2_mean = np.asarray(t_mean), np.asarray(t2_mean)
     r, x_b = np.asarray(r)[:, None], np.asarray(x_b)[:, None]
     common = 1 + t2_mean / 4 * np.real(w2)
     numerator = (
-        r * common + np.sqrt(r) * t_mean * np.real(x_b * z) + t2_mean / 4 * abs(z) ** 2
+        r * common
+        + np.sqrt(r) * t_mean * np.real(np.conj(x_b) * z)
+        + t2_mean / 4 * abs(z) ** 2
     )
     denominator = (
         common
-        + np.sqrt(r) * t_mean * np.real(np.conj(x_b) * z)
+        + np.sqrt(r) * t_mean * np.real(x_b * z)
         + r * t2_mean / 4 * abs(z) ** 2
     )
     return numerator / denominator
@@ -161,7 +171,7 @@ def binflip_ratio(  # ruff: ignore[too-many-positional-arguments]
 def time_binned_ratios(
     t: np.ndarray, bins: np.ndarray, edges: np.ndarray
 ) -> dict[str, np.ndarray]:
-    r"""Ratios :math:`R_b = N(+b)/N(-b)` in the decay-time bins ``edges``, with their uncertainties and :math:`\langle t\rangle, \langle t^2\rangle` of each time bin."""
+    r"""Ratios :math:`R_b = N(-b)/N(+b)` in the decay-time bins ``edges``, with their uncertainties and :math:`\langle t\rangle, \langle t^2\rangle` of each time bin."""
     t, bins = np.asarray(t), np.asarray(bins)
     index = np.digitize(t, edges) - 1
     n = len(edges) - 1
@@ -175,8 +185,8 @@ def time_binned_ratios(
         [np.sum((bins == -b) & (index == i)) for i in range(n)]
         for b in range(1, N_BINS + 1)
     ])
-    ratio = n_plus / n_minus
-    error = np.sqrt(n_plus / n_minus**2 + n_plus**2 / n_minus**3)
+    ratio = n_minus / n_plus
+    error = np.sqrt(n_minus / n_plus**2 + n_minus**2 / n_plus**3)
     return {"t_mean": t_mean, "t2_mean": t2_mean, "ratio": ratio, "error": error}
 
 

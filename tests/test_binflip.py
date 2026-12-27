@@ -33,9 +33,9 @@ def test_ratios():
     bins = np.array([1, -1, -1, 2, 1, -1, 2, -2])
     centers, ratio, error = bin_flip_ratios(t, bins, n_time_bins=2)
     np.testing.assert_allclose(centers, [1.5, 5.5])
-    np.testing.assert_allclose(ratio[0], [1 / 2, 1 / 1])
+    np.testing.assert_allclose(ratio[0], [2 / 1, 1 / 1])  # R_b = N(-b)/N(+b)
     np.testing.assert_allclose(ratio[1], [0, 1])  # no -2 in the first time bin
-    np.testing.assert_allclose(error[0, 0], np.sqrt(1 / 4 + 1 / 8))
+    np.testing.assert_allclose(error[0, 0], np.sqrt(2 / 1 + 4 / 1))
 
 
 @pytest.fixture(scope="module")
@@ -54,13 +54,13 @@ def strong_phases():
 
 
 def test_strong_phases_follow_equal_delta_delta_binning(strong_phases):
-    """The binning was built from the BaBar 2008 model with equal 45 degree ranges of the strong-phase difference: arg(c + i s) changes by about -45 degrees per bin."""
+    """The binning was built from the BaBar 2008 model with equal 45 degree ranges of the strong-phase difference: arg(c + i s) changes by about +45 degrees per bin (BESIII convention)."""
     c, s = strong_phases["c"], strong_phases["s"]
     assert np.all(c**2 + s**2 <= 1)
     assert np.all(c**2 + s**2 > 0.3)  # coherence ~0.6 in bin 8
     phase = np.degrees(np.arctan2(s, c))
     step = (np.diff(phase) + 180) % 360 - 180
-    assert np.all((step > -60) & (step < -25))
+    assert np.all((step > 25) & (step < 60))
     assert abs(phase[0]) < 15
 
 
@@ -69,5 +69,14 @@ def test_fractions_sum_to_one(strong_phases):
     assert total == pytest.approx(
         1, abs=0.01
     )  # 0.2% of the plot is outside the binning
-    # the K*(892)- band (low m2(KS pi-)) is in the -b bins
-    assert strong_phases["F_minus"].sum() > strong_phases["F_plus"].sum()
+    # the K*(892)- band (low m2(KS pi-)) is in the +b bins, as in the LHCb analysis
+    assert strong_phases["F_plus"].sum() > strong_phases["F_minus"].sum()
+
+
+def test_strong_phases_match_besiii_signs(strong_phases):
+    """Same convention as BESIII, JHEP 06 (2025) 086 (arXiv:2503.22126), equal binning: the signs of c_b, s_b agree."""
+    c_besiii = [0.682, 0.602, 0.060, -0.553, -0.955, -0.574, 0.072, 0.522]
+    s_besiii = [-0.007, 0.270, 0.666, 0.681, -0.117, -0.431, -0.810, -0.363]
+    c, s = strong_phases["c"], strong_phases["s"]
+    np.testing.assert_allclose(c, c_besiii, atol=0.12)
+    np.testing.assert_allclose(s, s_besiii, atol=0.2)
