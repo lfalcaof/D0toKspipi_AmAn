@@ -1,0 +1,7 @@
+# Parametric acceptance in (s+, s0, t), v4 of aman_examples.parametric_acceptance. No map needed.
+format: 1
+name: run3_sbi
+time_window: [0.5, 8.0]        # t/tau
+frame: cp_conjugated
+acceptance:
+  - model: sbi                 # or factorised: same projections, no time-Dalitz correlation

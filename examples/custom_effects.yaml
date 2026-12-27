@@ -1,0 +1,15 @@
+# Example with invented maps (first run examples/make_custom_maps.py). All keys: options/README.md.
+format: 1
+name: custom_effects
+maps_dir: maps
+time_window: [0.5, 8.0]
+frame: cp_conjugated
+acceptance:
+  - {file: custom.root, histogram: dalitz, axes: [m2_kspip, m2_kspim]}
+  - {file: custom.root, histogram: time, axes: [t], normalise: max}
+pipi_asymmetry:
+  file: custom.root
+  histogram: asymmetry
+  axes: [m2_pipi, abs_cos_theta]
+  interpolation: linear
+  sign: cos_theta

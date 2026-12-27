@@ -1,0 +1,36 @@
+# D0 -> KS pi+ pi- toys: acceptance and pi pi detection asymmetry. All keys: README.md.
+format: 1
+name: run2_block8_LL
+description: >
+  Run 2, block 8, KS reconstructed as LL.
+
+maps_dir: ../inputs/run2_block8
+time_window: [0.5, 8.0]        # t/tau
+frame: cp_conjugated           # D0bar stored with s+ <-> s-; maps are functions of the stored point
+
+# eps(s, t) = product of the maps
+acceptance:
+  - file: dalitz_acceptance.root
+    histogram: LL
+    axes: [m2_kspip, m2_kspim]
+    md5: 6aa3eca62243ef3f077b88b4e8508a51
+  - file: time_acceptance_data.root
+    histogram: LL
+    axes: [t]
+    normalise: max
+    md5: d5c93b8a6a1954a10a9c511f61e5d8fe
+  - file: efficiency_correlation.root
+    histogram: LL
+    axes: [m2_pipi, t, abs_cos_theta]
+    normalise: max
+    md5: 31b0cb752b4891d982a15f4688905ab4
+
+# factor 1 - q for D0 and 1 + q for D0bar, q = scale x sign(cos theta) x map
+pipi_asymmetry:
+  file: pipi_asymmetry.root
+  histogram: LL
+  axes: [m2_pipi, abs_cos_theta, t]
+  interpolation: linear
+  sign: cos_theta
+  scale: 1.0                   # 0.8 in the fit = 80% of the asymmetry corrected
+  md5: 5682835683de9d570d3de1e09794f13e

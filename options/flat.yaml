@@ -1,0 +1,4 @@
+# No experimental effect: flat acceptance in the decay-time window.
+format: 1
+name: flat
+time_window: [0.5, 8.0]

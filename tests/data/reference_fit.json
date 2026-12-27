@@ -1,0 +1,15 @@
+{
+  "settings": {
+    "NEVENTS_TOY": "20000",
+    "NEVENTS_NORM": "200000",
+    "X_TRUE": "0.004",
+    "Y_TRUE": "0.0065",
+    "PIPI_SCALE": "0.5",
+    "ALLOW_MISMATCH": "1",
+    "RUN_TAG": "ref"
+  },
+  "x_mix": -0.0024240349613037842,
+  "x_mix_err": 0.004723667858306564,
+  "y_mix": 0.01088924919992535,
+  "y_mix_err": 0.003869707964232588
+}

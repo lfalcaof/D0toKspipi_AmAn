@@ -1,0 +1,26 @@
+name: CI
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  doc:  # builds the site and publishes it on GitHub Pages
+    uses: ComPWA/actions/.github/workflows/ci-docs.yml@826112415aa683bb2d73df87e84444a047f8cad7 # v4.1.8
+    permissions:
+      pages: write
+      id-token: write
+    with:
+      gh-pages: true
+      python-version: "3.12"
+  test:
+    uses: ComPWA/actions/.github/workflows/test.yml@826112415aa683bb2d73df87e84444a047f8cad7 # v4.1.8
+    with:
+      macos-python-version: "3.12"

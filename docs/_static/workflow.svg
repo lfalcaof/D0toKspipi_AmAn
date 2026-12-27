@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" font-family="Helvetica, Arial, sans-serif" font-size="13">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#444"/></marker></defs>
+  <style>.box{fill:#f4f7fb;stroke:#4a6fa5;stroke-width:1.5;rx:8}.sh{fill:#fff7e6;stroke:#c98a1a;stroke-width:1.5}.t{font-weight:bold}.s{fill:#333;font-size:11.5px}.l{stroke:#444;stroke-width:1.4;fill:none;marker-end:url(#a)}</style>
+  <rect class="sh" x="250" y="10" width="360" height="62" rx="8"/>
+  <text class="t" x="430" y="30" text-anchor="middle">kspipi (shared) + aman_examples</text>
+  <text class="s" x="430" y="48" text-anchor="middle">models (belle2018, belle_cache) · rate I_rel(t; x, y, q/p)</text>
+  <text class="s" x="430" y="63" text-anchor="middle">acceptance (option file) · phase space · samples</text>
+  <rect class="box" x="20" y="110" width="230" height="110" rx="8"/>
+  <text class="t" x="135" y="132" text-anchor="middle">Generator/generate.py</text>
+  <text class="s" x="135" y="152" text-anchor="middle">uniform Dalitz × e^(−t) in [0.5, 8)τ</text>
+  <text class="s" x="135" y="170" text-anchor="middle">1. keep with prob. ε(s, t) ≤ 1</text>
+  <text class="s" x="135" y="188" text-anchor="middle">2. keep with prob. I_rel / M_I (fixed)</text>
+  <text class="s" x="135" y="206" text-anchor="middle">PCG64(seed, stream)</text>
+  <rect class="box" x="315" y="110" width="230" height="110" rx="8"/>
+  <text class="t" x="430" y="132" text-anchor="middle">samples (.npy + .json)</text>
+  <text class="s" x="430" y="155" text-anchor="middle">toys: I_rel e^(−t) ε</text>
+  <text class="s" x="430" y="175" text-anchor="middle">normalisation: e^(−t) ε, 20M / toy</text>
+  <text class="s" x="430" y="198" text-anchor="middle">columns m²(KSπ−), m²(KSπ+), t/τ [, flav]</text>
+  <rect class="box" x="610" y="110" width="230" height="110" rx="8"/>
+  <text class="t" x="725" y="132" text-anchor="middle">Fitter/run_fit.py</text>
+  <text class="s" x="725" y="152" text-anchor="middle">−ln L = −Σ ln I_rel + N ln⟨I_rel⟩_norm</text>
+  <text class="s" x="725" y="170" text-anchor="middle">couplings fixed or floated</text>
+  <text class="s" x="725" y="188" text-anchor="middle">A, Ā cached on GPU (JAX)</text>
+  <text class="s" x="725" y="206" text-anchor="middle">MIGRAD + HESSE (iminuit)</text>
+  <rect class="box" x="610" y="245" width="230" height="45" rx="8"/>
+  <text class="t" x="725" y="264" text-anchor="middle">analyze_campaign.py</text>
+  <text class="s" x="725" y="281" text-anchor="middle">pull mean, width, coverage</text>
+  <path class="l" d="M250,165 L313,165"/><path class="l" d="M545,165 L608,165"/><path class="l" d="M725,220 L725,243"/>
+  <path class="l" d="M330,72 L170,108"/><path class="l" d="M530,72 L690,108"/>
+  <rect class="box" x="20" y="245" width="230" height="45" rx="8"/>
+  <text class="t" x="135" y="264" text-anchor="middle">run_campaign.sh</text>
+  <text class="s" x="135" y="281" text-anchor="middle">MODE = generate | norm | fit | generate+fit</text>
+  <path class="l" d="M135,245 L135,222"/><path class="l" d="M250,270 Q430,300 608,268"/>
+</svg>

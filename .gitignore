@@ -1,0 +1,14 @@
+/src/aman_examples/version.py
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+docs/_build/
+.ipynb_checkpoints/
+.lycheecache
+
+# toys, fits and plots
+/output
+# written by examples/make_custom_maps.py
+/examples/maps/
