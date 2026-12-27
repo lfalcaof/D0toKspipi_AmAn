@@ -11,7 +11,7 @@ phase-space and parametric-acceptance building blocks come from `aman_examples`
 | {mod}`kspipi.phasespace` | uniform Dalitz × truncated-exponential sampling |
 | {mod}`kspipi.acceptance` | acceptance models bounded by 1 (`none`, `sbi`, `factorised`) |
 | {mod}`kspipi.factorised` | factorised approximation of the v4 acceptance |
-| {mod}`kspipi.effects` | option files: acceptance maps, time window, $\pi\pi$ asymmetry |
+| {mod}`kspipi.effects` | option files: acceptance maps, time window, $\pi\pi$ asymmetry, secondaries |
 | {mod}`kspipi.samples` | sample files (`.npy` + `.json`) |
 | {mod}`kspipi.jaxutil` | evaluation on padded fixed-size chunks (one JAX compilation) |
 | {mod}`kspipi.gpu` | backend selection (`USE_GPU`, `GPU_ID`, `GPU_MEMORY_GROWTH`) |

@@ -1,7 +1,8 @@
 """Sample files: ``<name>.npy`` with columns (m2(KS pi-), m2(KS pi+), t/tau), float64, and
 ``<name>.json`` with the generation settings (truth, seeds, model, acceptance, ...).
 
-Two-flavour toys have two more columns, flav (+1 D0, -1 D0bar) and pipi_asymm. Samples from
+Two-flavour toys have two more columns, flav (+1 D0, -1 D0bar) and pipi_asymm; with secondaries
+also secondary (0 / 1) and t_true (D decay time; t/tau is the measured one). Samples from
 another generator can be fitted if they have the same columns; the truth is read from the keys
 x, y, qop, qop_phase and tag of the .json.
 """

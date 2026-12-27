@@ -73,11 +73,20 @@ $\bar D^0$ events stored CP-conjugated ($s_+ \leftrightarrow s_-$). The flavour-
 $1 - \mathrm{flav}\cdot q(s,t)$ of the $\pi\pi$ asymmetry is part of the detection probability. In the
 fit it enters as a weight of the normalisation sample.
 
+With `secondaries` in the option file, a fraction $f$ of the events of a toy are $D$ mesons from
+b-hadron decays, whose decay time is measured from the primary vertex: $t = t_D + u$, with $u$
+exponential of mean $T$ (`extra_time`). Their density is
+
+$$
+\varepsilon(s,t)\,\bigl(1 - \mathrm{flav}\cdot q(s,t)\bigr)
+\int_0^{t} I_\mathrm{rel}(s, t_D)\, e^{-t_D}\, \frac{e^{-(t-t_D)/T}}{T}\,\mathrm{d}t_D .
+$$
+
 ## Output
 
 Each seed produces `<outdir>/toy_seed<N>.npy` (or `norm_seed<N>.npy`): float64 columns
 $m^2(K^0_S\pi^-)$, $m^2(K^0_S\pi^+)$, $t/\tau$, plus `flav` and `pipi_asymm` for
-two-flavour toys. Next to it, `.json` holds the truth, model, acceptance, majorant,
+two-flavour toys, and `secondary` and `t_true` ($t_D$) for toys with secondaries. Next to it, `.json` holds the truth, model, acceptance, majorant,
 counts, seeds and git commit ({mod}`kspipi.samples`).
 
 ```bash

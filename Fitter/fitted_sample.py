@@ -2,7 +2,7 @@
 
 Couplings: from the Dalitz fit if it ran, otherwise those used in the mixing fit.
 Mixing parameters: from the mixing fit if it ran, otherwise the truth of the toy (or 0).
-Acceptance and decay-time window: those of the data sample (from its .json).
+Acceptance and decay-time window: those of the data sample (from its .json); no secondaries.
 Output in seed<N>/: fitted_sample.npy/.json and projections.png.
 """
 
@@ -34,6 +34,8 @@ def create(record: dict, model, meta: dict, args, seed_dir, data, mixing_couplin
         k: truth.get(k, d) for k, d in (("x_mix", 0.0), ("y_mix", 0.0), ("qp_abs", 1.0), ("qp_phi", 0.0))}
     acc = acceptance_of(meta) or ("none", [0.5, 8.0])
     effects = Effects.from_metadata(meta)
+    if effects:
+        effects = effects.without_secondaries()  # not described by the fit
     switches = ",".join(f"{c}={int(on)}" for c, on in model.switches.items())
     gen_args = argparse.Namespace(
         sample="signal", nevents=args.ntoys, model=model.name, switches=switches,

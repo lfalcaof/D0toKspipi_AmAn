@@ -15,12 +15,18 @@ just another option file. Example (all keys: ``options/README.md``)::
       - {file: time.root, histogram: h, axes: [t], normalise: max}
     pipi_asymmetry: {file: a.root, histogram: h, axes: [m2_pipi, abs_cos_theta, t],
                      interpolation: linear, sign: cos_theta, scale: 1.0}
+    secondaries: {fraction: 0.04, extra_time: 0.6}
 
 Instead of a map, an item of ``acceptance`` can be a parametric model of
 :mod:`kspipi.acceptance`: ``{model: sbi}`` or ``{model: factorised}``.
 
 Density of the toys: rate(s, t; flavour) x exp(-t) x eps(s, t) x (1 - flav q(s, t)), eps the
 product of the acceptance items and q the asymmetry (flav = +1 for D0, -1 for D0bar).
+
+Secondaries (D from b-hadron decays): ``fraction`` of the events of the toy. Their decay time is
+measured from the primary vertex, t = t_D + u, with u the time added by the b hadron, exponential with
+mean ``extra_time`` (units of tau). They mix during t_D, while eps, q and the time window apply to t.
+They enter the toys only: normalisation samples and the fit always describe prompt decays.
 
 Frame ``cp_conjugated``: D0bar events are stored with s+ <-> s- swapped, and eps and q are
 functions of the stored point (the convention of ``Fitter/run_fit.py`` for two-flavour samples).
@@ -42,7 +48,8 @@ CHUNK = 250_000  # large temporary arrays are slow when several processes run
 # masses of the m2_pipi and cos_theta axes of the default maps
 M_D, M_KS, M_PI = 1.86483, 0.497611, 0.13957039
 
-TOP_KEYS = {"format", "name", "description", "maps_dir", "time_window", "frame", "acceptance", "pipi_asymmetry"}
+TOP_KEYS = {"format", "name", "description", "maps_dir", "time_window", "frame", "acceptance", "pipi_asymmetry",
+            "secondaries"}
 MODELS = ("sbi", "factorised")
 MAP_KEYS = {"file", "histogram", "axes", "interpolation", "normalise", "md5", "source"}
 ASYMMETRY_KEYS = MAP_KEYS - {"normalise"} | {"sign", "scale"}
@@ -247,6 +254,19 @@ class Effects:
             if self.max_asymmetry >= 1:
                 msg = f"pipi_asymmetry: scale x map reaches {self.max_asymmetry:.3g}, it must stay below 1"
                 raise OptionError(msg)
+
+        self.secondary_fraction, self.extra_time = 0.0, 0.0
+        if (secondaries := options.get("secondaries")) is not None:
+            keys = {"fraction", "extra_time"}
+            _check_keys("secondaries", secondaries, keys, keys)
+            self.secondary_fraction, self.extra_time = (float(secondaries[k]) for k in ("fraction", "extra_time"))
+            if not (0 <= self.secondary_fraction < 1 and 0 < self.extra_time < np.inf):
+                msg = f"secondaries: fraction must be in [0, 1) and extra_time positive, not {secondaries}"
+                raise OptionError(msg)
+
+    def without_secondaries(self) -> Effects:
+        """The same effects for prompt decays only (what the fit describes)."""
+        return Effects({k: v for k, v in self.options.items() if k != "secondaries"})
 
     @classmethod
     def from_file(cls, path: str | Path) -> Effects:

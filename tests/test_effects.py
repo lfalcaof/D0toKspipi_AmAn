@@ -45,7 +45,8 @@ def test_values(option_file):
 
 
 @pytest.mark.parametrize("change", [
-    {"secondaries": {"fraction": 0.1}}, {"format": 2}, {"frame": "physical"}, {"time_window": [8.0, 0.5]},
+    {"secondaries": {"fraction": 0.1}}, {"secondaries": {"fraction": 1.0, "extra_time": 1.0}},
+    {"secondaries": {"fraction": 0.1, "extra_time": 0.0}}, {"resolution": 0.1}, {"format": 2}, {"frame": "physical"}, {"time_window": [8.0, 0.5]},
     {"maps_dir": "${KSPIPI_NOT_SET}"},
     {"acceptance": [{"file": "missing.root", "histogram": "time", "axes": ["t"]}]},
     {"acceptance": [{"file": "maps.root", "histogram": "nope", "axes": ["t"]}]},
@@ -102,6 +103,45 @@ def test_two_flavour_toy(option_file):
     assert ratio == pytest.approx(expected, rel=5 * np.sqrt(1 / (data[:, 2] < 2).sum() + 1 / (data[:, 2] > 2).sum()))
 
 
+def test_secondaries(option_file):
+    """Fraction, decay-time spectrum (against the numerical convolution) and unchanged prompt events."""
+    n, fraction, extra = 60_000, 0.4, 0.7
+    path = option_file("sec.yaml", secondaries={"fraction": fraction, "extra_time": extra})
+    args = ("--tag", "both", "--nevents", str(n))
+    data, meta = _generator(path, *args).generate(1)
+    prompt, _ = _generator(option_file(), *args).generate(1)
+    assert data.shape == (n, 7)
+    sec = data[:, 5] == 1
+    assert sec.sum() == meta["n_secondary"]
+    assert abs(sec.mean() - fraction) < 5 * np.sqrt(fraction * (1 - fraction) / n)
+    np.testing.assert_array_equal(data[~sec, 2], data[~sec, 6])
+    assert np.all(data[sec, 6] < data[sec, 2])
+    assert data[sec, 6].min() < 0.5 <= data[sec, 2].min()  # the window applies to the measured time
+    assert np.isin(data[~sec, 0], prompt[:, 0]).all()
+    q = Effects.from_file(path).asymmetry(data[:, 0], data[:, 1], data[:, 2])
+    np.testing.assert_array_equal(data[:, 4], data[:, 3] * q)
+    # without mixing: eps(t) times the convolution of exp(-t_D) and exp(-u / T), done numerically
+    grid = np.linspace(0, 8, 8001)
+    mid = 0.5 * (grid[1:] + grid[:-1])
+    conv = np.convolve(np.exp(-mid), np.exp(-mid / extra))[: len(mid)]
+    density = conv * np.where(mid < 2, 0.25, 1.0) * (mid > 0.5)
+    edges = np.array([0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 8])
+    expected = np.histogram(mid, edges, weights=density)[0] / density.sum() * sec.sum()
+    observed = np.histogram(data[sec, 2], edges)[0]
+    assert ((observed - expected) ** 2 / expected).sum() < 30  # 7 degrees of freedom
+
+
+def test_fit_ignores_secondaries(option_file):
+    """Same acceptance and asymmetry identifiers; normalisation samples do not change."""
+    ref = Effects.from_file(option_file())
+    e = Effects.from_file(option_file("sec.yaml", secondaries={"fraction": 0.1, "extra_time": 1.0}))
+    assert (e.acceptance_id, e.asymmetry_id) == (ref.acceptance_id, ref.asymmetry_id)
+    assert e.without_secondaries().secondary_fraction == 0
+    norm = [_generator(option_file(name, **kw), "--sample", "norm", "--nevents", "1000").generate(1)[0]
+            for name, kw in (("a.yaml", {}), ("b.yaml", {"secondaries": {"fraction": 0.1, "extra_time": 1.0}}))]
+    np.testing.assert_array_equal(*norm)
+
+
 def test_generator_refuses_inconsistent_settings(option_file):
     with pytest.raises(SystemExit):
         _generator(option_file())  # asymmetry with a single flavour
@@ -109,6 +149,8 @@ def test_generator_refuses_inconsistent_settings(option_file):
         _generator(option_file(), "--tag", "both", "--acceptance", "sbi")
     with pytest.raises(SystemExit):
         _generator(REPO / "options/flat.yaml", "--tag", "D0bar")
+    with pytest.raises(SystemExit):
+        _generator(option_file(pipi_asymmetry=None, secondaries={"fraction": 0.1, "extra_time": 1.0}))
 
 
 def test_campaign_with_option_file(option_file, tmp_path):

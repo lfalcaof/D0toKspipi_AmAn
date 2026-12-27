@@ -11,6 +11,7 @@ EFFECTS=options/run2_block8_LL.yaml CAMPAIGN=my_toys ./run_campaign.sh
 |---|---|
 | `run2_block8_LL.yaml`, `run2_block8_DD.yaml` | Dalitz-plot and decay-time acceptance, their correlation, ππ detection asymmetry (LL is the default of `run_campaign.sh`) |
 | `run2_block8_LL_simtime.yaml`, `run2_block8_DD_simtime.yaml` | the same with the decay-time acceptance of the simulation |
+| `run2_block8_LL_secondaries.yaml` | `run2_block8_LL.yaml` with 4% of secondaries (illustrative values) |
 | `run3_sbi.yaml` | parametric acceptance in the Dalitz plot and time |
 | `flat.yaml` | none |
 
@@ -27,6 +28,7 @@ histograms. `examples/custom_effects.yaml` is a complete example with invented m
 | `frame` | `cp_conjugated` (the only one implemented): D0bar stored with s+ and s- swapped, maps are functions of the stored point |
 | `acceptance` | list of maps or models, multiplied; none = flat. 0 outside the axes |
 | `pipi_asymmetry` | one map q: D0 weighted by 1 - q, D0bar by 1 + q. Outermost bin outside the axes |
+| `secondaries` | D mesons from b-hadron decays in the toys (below) |
 
 Keys of a map:
 
@@ -43,7 +45,20 @@ Keys of a map:
 Instead of a map, an item of `acceptance` can be a formula: `{model: sbi}` (parametric acceptance in
 the Dalitz plot and time) or `{model: factorised}` (same projections, no time–Dalitz correlation).
 
-A misspelt or unknown key is an error. Secondaries and resolution are not implemented yet.
+`secondaries` has two keys, both required:
+
+| Key | Meaning |
+|---|---|
+| `fraction` | fraction of secondaries among the events of the toy, i.e. after all cuts and inside the time window |
+| `extra_time` | mean of the (exponential) time added by the flight of the b hadron, in units of tau |
+
+The decay time of a secondary D is measured from the primary vertex, so it is too long: t = t_D + extra.
+The D mixes during t_D; the acceptance, the asymmetry and the time window depend on t. The fraction
+grows with t, the faster the larger `extra_time`: for 0.6 by a factor 3.5 between t = 0.5 and 8. The
+toys get the columns `secondary` (0 / 1) and `t_true` (t_D). Normalisation samples and the fit always
+describe prompt decays: the bias of the fit is the effect of neglecting the secondaries.
+
+A misspelt or unknown key is an error. Resolutions are not implemented yet.
 
 Different effects in the fit, on purpose:
 

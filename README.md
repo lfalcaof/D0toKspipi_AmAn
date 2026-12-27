@@ -30,7 +30,8 @@ The effects are chosen with an option file: `EFFECTS=options/<file>.yaml ./run_c
 |---|---|
 | Acceptance in the Dalitz plot and decay time, with correlations | available |
 | π+π− detection asymmetry | available |
-| Secondary decays, decay-time resolution, phase-space resolution | not yet |
+| Secondary decays (D from b hadrons) | in the toys; not modelled by the fit |
+| Decay-time resolution, phase-space resolution | not yet |
 
 The normalisation sample and the fit can be given different effects from the toys, to measure the bias
 of an imperfect correction.

@@ -131,6 +131,8 @@ def fit_effects(args, data_meta: dict, norm_meta: dict):
     true_id = data_meta.get("effects", {}).get("asymmetry_id")
     if true_id is not None and true_id != effects.asymmetry_id:
         print("[WARNING] the pi pi asymmetry assumed by the fit differs from that of the toys")
+    if data_meta.get("n_secondary"):
+        print(f"[WARNING] {data_meta['n_secondary']} secondary decays in the toy: the fit treats them as prompt")
     return effects
 
 

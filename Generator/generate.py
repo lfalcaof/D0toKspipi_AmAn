@@ -17,10 +17,15 @@ events, D0 / D0bar split 50/50 (binomial), D0bar stored CP-conjugated (s+ <-> s-
 columns flav (+1 / -1) and pipi_asymm (flav x q) added. The asymmetry enters step 1 as
 eps (1 - flav q) / (1 + max|q|). It is not applied to a normalisation sample: the fit
 weights the sample, once per flavour.
+Secondaries of the option file (signal, --tag both): each flavour gets a binomial number of
+them. The D decay time is drawn from exp(-t_D) in [0, t_max) and gives the rate; the stored
+time t = t_D + u, u exponential, gives eps, q and the window. Columns secondary (0 / 1) and
+t_true (= t_D) are added.
 
 Random numbers: numpy PCG64 from SeedSequence([seed, stream]), stream 0 for signal and
 1 for norm (two-flavour toys: [seed, 0, 0] split and order, [seed, 0, 1] D0,
-[seed, 0, 2] D0bar), so a toy and a normalisation sample never share random numbers.
+[seed, 0, 2] D0bar; secondaries: [seed, 0, 3] and [seed, 0, 4] the same, [seed, 0, 5] their
+number), so a toy and a normalisation sample never share random numbers.
 
 Output per seed: <outdir>/<name>.npy (columns m2(KS pi-), m2(KS pi+), t/tau) and
 <name>.json (settings, truth, majorants, counts, git commit).
@@ -108,6 +113,8 @@ class Generator:
                 raise SystemExit("[ERROR] with an option file use --tag both or D0 (D0bar is stored CP-conjugated)")
             if args.sample == "signal" and args.tag != "both" and self.effects.max_asymmetry > 0:
                 raise SystemExit("[ERROR] a pi pi asymmetry needs --tag both")
+            if args.sample == "signal" and args.tag != "both" and self.effects.secondary_fraction > 0:
+                raise SystemExit("[ERROR] secondaries need --tag both")
         else:
             if args.tag == "both":
                 raise SystemExit("[ERROR] --tag both needs --effects")
@@ -123,6 +130,7 @@ class Generator:
             m_pi, m_ks, m_d = DEFAULT_MASSES
             masses = (m_pi, m_ks, m_pi, m_d)
         self.domain = DomainSampler(masses, args.tmin, args.tmax)
+        self.domain_secondary = DomainSampler(masses, 0.0, args.tmax)  # t_D: before the b-hadron flight is added
 
     def rate(self, s_m, s_p, t, tag: str):
         """Rate at the stored point (D0bar of a two-flavour toy: CP-conjugated, A <-> A_bar)."""
@@ -142,8 +150,8 @@ class Generator:
         flav = 1.0 if tag == "D0" else -1.0
         return eps * (1.0 - flav * self.effects.asymmetry(s_m, s_p, t)) / (1.0 + self.effects.max_asymmetry)
 
-    def pilot_majorant(self, rng, tag: str) -> float:
-        s_m, s_p, t = self.domain(self.args.pilot, rng)
+    def pilot_majorant(self, rng, tag: str, secondary: bool) -> float:
+        s_m, s_p, t = (self.domain_secondary if secondary else self.domain)(self.args.pilot, rng)
         return self.args.safety * float(self.rate(s_m, s_p, t, tag).max())
 
     def generate(self, seed: int) -> tuple[np.ndarray, dict]:
@@ -153,37 +161,53 @@ class Generator:
         rng = np.random.default_rng([seed, STREAMS["signal"], 0])
         n_d0 = int(rng.binomial(a.nevents, 0.5))
         parts, metas = [], {}
-        for flav, tag, n, stream in ((1.0, "D0", n_d0, 1), (-1.0, "D0bar", a.nevents - n_d0, 2)):
-            data, metas[tag] = self.generate_one(seed, [seed, STREAMS["signal"], stream], n, tag)
+        columns = ["m2KsPiMinus", "m2KsPiPlus", "t_over_tau", "flav", "pipi_asymm"]
+        samples = [(1.0, "D0", n_d0, 1, False), (-1.0, "D0bar", a.nevents - n_d0, 2, False)]
+        if fraction := self.effects.secondary_fraction:
+            columns += ["secondary", "t_true"]
+            n_sec = np.random.default_rng([seed, STREAMS["signal"], 5]).binomial([n_d0, a.nevents - n_d0], fraction)
+            samples = [(f, tag, n - int(k), s, False) for (f, tag, n, s, _), k in zip(samples, n_sec, strict=True)] + [
+                (f, tag, int(k), s + 2, True) for (f, tag, _, s, _), k in zip(samples, n_sec, strict=True) if k]
+        for flav, tag, n, stream, secondary in samples:
+            key = f"{tag}_secondary" if secondary else tag
+            data, metas[key] = self.generate_one(seed, [seed, STREAMS["signal"], stream], n, tag, secondary)
             q = flav * self.effects.asymmetry(data[:, 0], data[:, 1], data[:, 2])
-            parts.append(np.column_stack([data, np.full(n, flav), q]))
+            part = [data[:, :3], np.full(n, flav), q]
+            if fraction:
+                part += [np.full(n, float(secondary)), data[:, 3] if secondary else data[:, 2]]
+            parts.append(np.column_stack(part))
         data = np.concatenate(parts)
-        common = {k: v for k, v in metas["D0"].items() if metas["D0bar"][k] == v}
-        meta = {**common, "columns": ["m2KsPiMinus", "m2KsPiPlus", "t_over_tau", "flav", "pipi_asymm"],
-                "tag": "both", "n_kept": a.nevents, "n_d0": n_d0,
+        common = {k: v for k, v in metas["D0"].items() if all(m[k] == v for m in metas.values())}
+        meta = {**common, "columns": columns, "tag": "both", "n_kept": a.nevents, "n_d0": n_d0,
                 "acceptance_efficiency": sum(m["n_after_acceptance"] for m in metas.values())
                 / sum(m["n_domain_generated"] for m in metas.values()),
                 "majorant_restarts": sum(m["majorant_restarts"] for m in metas.values()),
+                **({"n_secondary": sum(k for *_, k, _, sec in samples if sec)} if fraction else {}),
                 "generation": {t: {k: v for k, v in m.items() if k not in common} for t, m in metas.items()}}
         return data[rng.permutation(len(data))], meta
 
-    def generate_one(self, seed: int, seed_sequence: list[int], n_events: int, tag: str) -> tuple[np.ndarray, dict]:
+    def generate_one(self, seed: int, seed_sequence: list[int], n_events: int, tag: str,
+                     secondary: bool = False) -> tuple[np.ndarray, dict]:
+        """Events (s-, s+, t) of one flavour; for secondaries also a fourth column, the D decay time."""
         a = self.args
         rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence(seed_sequence)))
-        m_rate = self.pilot_majorant(rng, tag) if a.sample == "signal" else None
+        m_rate = self.pilot_majorant(rng, tag, secondary) if a.sample == "signal" else None
         restarts = 0
         accept = self.acceptance if a.sample == "norm" else lambda *p: self.detection(*p, tag)
         while True:
             kept, n_domain, n_after_acc, restart = [], 0, 0, False
             n_kept = 0
             while n_kept < n_events:
-                s_m, s_p, t = self.domain(a.batch, rng)
+                s_m, s_p, t = (self.domain_secondary if secondary else self.domain)(a.batch, rng)
+                t_true = t
+                if secondary:
+                    t = t + rng.exponential(self.effects.extra_time, a.batch)
                 n_domain += a.batch
                 keep = rng.uniform(size=a.batch) < accept(s_m, s_p, t)
-                s_m, s_p, t = s_m[keep], s_p[keep], t[keep]
+                s_m, s_p, t, t_true = s_m[keep], s_p[keep], t[keep], t_true[keep]
                 n_after_acc += int(keep.sum())
                 if m_rate is not None and len(t):
-                    w = self.rate(s_m, s_p, t, tag)
+                    w = self.rate(s_m, s_p, t_true, tag)
                     if w.max() > m_rate:
                         m_rate = a.safety * float(w.max())
                         restarts += 1
@@ -191,8 +215,8 @@ class Generator:
                         print(f"    seed {seed}: rate above the majorant, restarting with M_I = {m_rate:.6g}")
                         break
                     keep = rng.uniform(size=len(t)) * m_rate < w
-                    s_m, s_p, t = s_m[keep], s_p[keep], t[keep]
-                kept.append(np.column_stack([s_m, s_p, t]))
+                    s_m, s_p, t, t_true = s_m[keep], s_p[keep], t[keep], t_true[keep]
+                kept.append(np.column_stack([s_m, s_p, t, t_true] if secondary else [s_m, s_p, t]))
                 n_kept += len(t)
             if not restart:
                 break
