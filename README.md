@@ -14,7 +14,7 @@ With [uv](https://docs.astral.sh/uv/):
 ```bash
 git clone https://github.com/lfalcaof/D0toKspipi_AmAn.git
 cd D0toKspipi_AmAn
-uv sync --group test --group notebooks     # add --extra cuda for NVIDIA GPUs (Linux)
+uv sync     # add --extra cuda for NVIDIA GPUs (Linux)
 CAMPAIGN=first SEED_END=2 NEVENTS_TOY=50000 NEVENTS_NORM=500000 ./run_campaign.sh
 ```
 

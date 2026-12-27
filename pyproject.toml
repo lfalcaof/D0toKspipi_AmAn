@@ -16,9 +16,11 @@ classifiers = [
 dependencies = [
     "ampform>=0.16",
     "iminuit",
+    "matplotlib",
     "numpy",
     "particle",
     "pyyaml",
+    "scipy",
     "sympy>=1.12",
     "tensorwaves[jax]>=0.4.17",
     "uproot",
@@ -116,6 +118,9 @@ cache_exclude_status = "400.."
 exclude_path = [
     "LICENSES"
 ]  # verbatim licence texts; fsf.org refuses automated requests
+exclude = [
+    "^https://lfalcaof\\.github\\.io/D0toKspipi_AmAn",
+]  # published only after this check
 hidden = true
 include_fragments = "anchor-only"
 include_verbatim = true

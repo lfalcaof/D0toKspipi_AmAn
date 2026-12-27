@@ -5,7 +5,7 @@ With [uv](https://docs.astral.sh/uv/) (Linux or macOS):
 ```bash
 git clone https://github.com/lfalcaof/D0toKspipi_AmAn.git
 cd D0toKspipi_AmAn
-uv sync --group test --group notebooks     # add --extra cuda for NVIDIA GPUs (Linux)
+uv sync     # add --extra cuda for NVIDIA GPUs (Linux)
 ```
 
 Generate two small toys with the default effects and fit $x$ and $y$:
